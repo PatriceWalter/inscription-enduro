@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Enduro Carpe 72H — Inscriptions 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Bebas+Neue&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<style>
+:root {
+  --bg: #f0f2f5; --bg-white: #ffffff; --bg-alt: #f7f8fa;
+  --card: #ffffff; --card-hover: #fafbfc;
+  --border: #e2e6ec; --border-light: #eef0f4;
+  --accent: #e67e22; --accent-light: #fdf0e2; --accent-dark: #c0641a;
+  --green: #27ae60; --green-bg: #eafaf1; --green-bd: #a3d9b1;
+  --red: #e74c3c; --red-bg: #fdecea; --red-bd: #f1a9a0;
+  --blue: #2980b9; --blue-bg: #ebf5fb; --blue-bd: #a9cce3;
+  --yellow: #f39c12; --yellow-bg: #fef9e7; --yellow-bd: #f7dc6f;
+  --purple: #8e44ad; --purple-bg: #f4ecf7;
+  --text: #2c3e50; --text-m: #5d6d7e; --text-d: #95a5a6;
+  --shadow: 0 2px 8px rgba(0,0,0,0.06);
+  --shadow-lg: 0 4px 20px rgba(0,0,0,0.08);
+  --radius: 12px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'Outfit', -apple-system, sans-serif; min-height: 100vh; }
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+input[type="number"] { -moz-appearance: textfield; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+.header {
+  background: linear-gradient(135deg, #1a5276 0%, #1e8449 100%);
+  padding: 0 20px; height: 64px; display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+}
+.header-logo { display: flex; align-items: center; gap: 12px; }
+.header-logo .icon { font-size: 28px; }
+.header-logo .title { font-family: 'Bebas Neue', sans-serif; font-size: 20px; color: #fff; letter-spacing: 2px; line-height: 1; }
+.header-logo .sub { font-size: 10.5px; color: rgba(255,255,255,0.7); font-weight: 500; }
+.header-right { display: flex; align-items: center; gap: 8px; }
+
+.nav-desktop { display: flex; gap: 2px; background: rgba(255,255,255,0.1); border-radius: 10px; padding: 3px; }
+.nav-btn {
+  padding: 7px 16px; border-radius: 8px; border: none; background: transparent;
+  color: rgba(255,255,255,0.7); font-size: 13px; font-weight: 600; cursor: pointer;
+  font-family: inherit; display: flex; align-items: center; gap: 6px; transition: all 0.2s;
+}
+.nav-btn.active { background: rgba(255,255,255,0.2); color: #fff; }
+.nav-btn:hover:not(.active) { color: #fff; background: rgba(255,255,255,0.08); }
+.mobile-menu-btn { display: none; background: none; border: none; color: #fff; font-size: 24px; cursor: pointer; }
+.admin-btn {
+  background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); border-radius: 8px;
+  color: #fff; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit;
+  display: flex; align-items: center; gap: 5px; transition: all 0.2s;
+}
+.admin-btn:hover { background: rgba(255,255,255,0.25); }
+
+.bottom-nav {
+  display: none; position: fixed; bottom: 0; left: 0; right: 0;
+  background: var(--card); border-top: 1px solid var(--border);
+  padding: 4px 0 max(4px, env(safe-area-inset-bottom)); z-index: 100; box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+}
+.bottom-nav-inner { display: flex; justify-content: space-around; }
+.bottom-btn {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px;
+  padding: 6px 4px; border: none; background: transparent; color: var(--text-d);
+  font-size: 10px; font-weight: 600; cursor: pointer; font-family: inherit;
+}
+.bottom-btn.active { color: var(--accent); }
+.bottom-btn .bi { font-size: 20px; }
+
+.main { max-width: 1200px; margin: 0 auto; padding: 24px 16px 60px; }
+.card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow); overflow: hidden; }
+
+.badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 99px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
+.badge-green { color: var(--green); background: var(--green-bg); border: 1px solid var(--green-bd); }
+.badge-red { color: var(--red); background: var(--red-bg); border: 1px solid var(--red-bd); }
+.badge-blue { color: var(--blue); background: var(--blue-bg); border: 1px solid var(--blue-bd); }
+.badge-yellow { color: var(--yellow); background: var(--yellow-bg); border: 1px solid var(--yellow-bd); }
+
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: 8px; border: none; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+.btn-sm { padding: 5px 11px; font-size: 11.5px; }
+.btn-default { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+.btn-default:hover { background: var(--border-light); }
+.btn-accent { background: var(--accent); color: #fff; }
+.btn-accent:hover { background: var(--accent-dark); }
+.btn-green { background: var(--green); color: #fff; }
+.btn-green:hover { background: #1e8449; }
+.btn-danger { background: transparent; color: var(--red); border: 1px solid var(--red-bd); }
+.btn-danger:hover { background: var(--red-bg); }
+.btn-ghost { background: transparent; color: var(--text-m); }
+.btn-ghost:hover { background: var(--bg-alt); }
+
+.stat-card { background: var(--card); border-radius: var(--radius); padding: 18px 20px; border: 1px solid var(--border); box-shadow: var(--shadow); position: relative; overflow: hidden; }
+.stat-card .bar { position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+.stat-card .label { font-size: 11px; font-weight: 700; color: var(--text-m); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+.stat-card .value { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+.stat-card .sub2 { font-size: 11.5px; color: var(--text-d); margin-top: 5px; }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { padding: 10px 14px; text-align: left; color: var(--text-m); font-weight: 700; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; background: var(--bg-alt); border-bottom: 2px solid var(--border); white-space: nowrap; }
+td { padding: 10px 14px; border-bottom: 1px solid var(--border-light); }
+
+.field { margin-bottom: 12px; }
+.field label { display: block; font-size: 11px; font-weight: 700; color: var(--text-m); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.06em; }
+.field input, .field select { width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-white); color: var(--text); font-size: 13.5px; font-family: inherit; outline: none; }
+.field input:focus, .field select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-light); }
+
+.num-input { display: inline-flex; align-items: center; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+.num-input button { width: 32px; height: 32px; border: none; background: var(--bg-alt); color: var(--text-m); cursor: pointer; font-size: 16px; font-weight: 600; font-family: inherit; }
+.num-input button:hover { background: var(--border); }
+.num-input input { width: 42px; height: 32px; text-align: center; border: none; border-left: 1px solid var(--border); border-right: 1px solid var(--border); background: var(--bg-white); color: var(--text); font-size: 13px; font-family: inherit; outline: none; }
+
+.chk { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; user-select: none; }
+.chk-box { width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; transition: all 0.15s; flex-shrink: 0; }
+.chk-box.checked { border-color: var(--green); background: var(--green); }
+.chk-box.checked-y { border-color: var(--yellow); background: var(--yellow); }
+.chk-box .tick { color: #fff; font-size: 14px; font-weight: 700; display: none; }
+.chk-box.checked .tick, .chk-box.checked-y .tick { display: block; }
+
+.modal-overlay { position: fixed; inset: 0; z-index: 1000; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.35); backdrop-filter: blur(4px); }
+.modal-overlay.open { display: flex; }
+.modal { background: var(--card); border-radius: 16px; border: 1px solid var(--border); max-height: 90vh; overflow: auto; box-shadow: var(--shadow-lg); }
+.modal-sm { width: min(520px, 94%); }
+.modal-lg { width: min(1000px, 94%); }
+.modal-header { display: flex; justify-content: space-between; align-items: center; padding: 18px 22px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--card); z-index: 2; }
+.modal-header h3 { font-size: 17px; font-weight: 700; }
+.modal-close { background: none; border: none; cursor: pointer; color: var(--text-d); font-size: 22px; line-height: 1; }
+.modal-body { padding: 20px 22px; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
+.tab { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-white); color: var(--text-m); font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+.tab.active { border-color: var(--accent); background: var(--accent-light); color: var(--accent-dark); }
+
+.search-wrap { position: relative; margin-bottom: 18px; }
+.search-wrap .ico { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 15px; }
+.search-wrap input { width: 100%; padding: 10px 12px 10px 36px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 13.5px; font-family: inherit; outline: none; box-shadow: var(--shadow); }
+.search-wrap input:focus { border-color: var(--accent); }
+
+.team-row { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid var(--border-light); transition: background 0.15s; }
+.team-row:hover { background: var(--bg-alt); }
+.team-id { width: 42px; height: 42px; border-radius: 10px; background: linear-gradient(135deg, var(--accent-light), #fff); border: 2px solid var(--accent); display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--accent-dark); font-size: 16px; flex-shrink: 0; }
+
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.grid-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; }
+
+.meal-block { background: var(--bg-alt); border-radius: 10px; padding: 14px 16px; border: 1px solid var(--border); margin-bottom: 10px; }
+.meal-block .meal-title { font-size: 13px; font-weight: 700; color: var(--accent-dark); margin-bottom: 10px; }
+.meal-item { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.meal-item:last-child { margin-bottom: 0; }
+
+.pickup-row { transition: background 0.2s; }
+.pickup-row.done { background: var(--green-bg); }
+
+.status-bar { display: flex; flex-wrap: wrap; gap: 16px; padding: 16px 18px; background: var(--bg-alt); border-radius: 10px; border: 1px solid var(--border); margin-bottom: 20px; align-items: center; }
+
+.sync-indicator { font-size: 11px; color: var(--text-d); display: flex; align-items: center; gap: 4px; }
+.sync-dot { width: 8px; height: 8px; border-radius: 50%; }
+.sync-dot.ok { background: var(--green); }
+.sync-dot.err { background: var(--red); }
+.sync-dot.loading { background: var(--yellow); animation: pulse 1s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+.admin-section { background: var(--bg-alt); border-radius: 10px; padding: 18px 20px; border: 1px solid var(--border); margin-bottom: 16px; }
+.admin-section h4 { font-size: 14px; font-weight: 700; margin-bottom: 14px; }
+.admin-meal-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border-light); flex-wrap: wrap; }
+.admin-meal-row:last-child { border-bottom: none; }
+
+@media (max-width: 768px) {
+  .nav-desktop { display: none !important; }
+  .mobile-menu-btn { display: block !important; }
+  .bottom-nav { display: block !important; }
+  .main { padding-bottom: 100px !important; }
+  .grid-stats { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="header-logo"><span class="icon">🎣</span><div><div class="title" id="headerTitle">ENDURO CARPE 72H</div><div class="sub" id="headerSub">Chargement...</div></div></div>
+  <div class="header-right">
+    <nav class="nav-desktop" id="navDesktop"></nav>
+    <button class="admin-btn" onclick="openAdminLogin()">⚙️ Admin</button>
+    <button class="mobile-menu-btn" onclick="toggleMobileMenu()">☰</button>
+  </div>
+</header>
+<div id="mobileDropdown" style="display:none;position:sticky;top:64px;z-index:99;background:var(--card);border-bottom:1px solid var(--border);padding:8px;box-shadow:var(--shadow)"></div>
+<main class="main" id="mainContent"><div style="display:flex;align-items:center;justify-content:center;height:300px;color:var(--text-d)">⏳ Connexion Firebase...</div></main>
+<nav class="bottom-nav"><div class="bottom-nav-inner" id="bottomNav"></div></nav>
+
+<div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this)closeModal()"><div class="modal modal-lg" id="modalBox"><div class="modal-header"><h3 id="modalTitle"></h3><button class="modal-close" onclick="closeModal()">✕</button></div><div class="modal-body" id="modalBody"></div></div></div>
+<div class="modal-overlay" id="confirmOverlay" onclick="if(event.target===this)closeConfirm()"><div class="modal modal-sm"><div class="modal-header"><h3 id="confirmTitle"></h3><button class="modal-close" onclick="closeConfirm()">✕</button></div><div class="modal-body" id="confirmBody"></div></div></div>
+<div class="modal-overlay" id="adminLoginOverlay" onclick="if(event.target===this)closeAdminLogin()"><div class="modal modal-sm"><div class="modal-header"><h3>🔐 Accès Administration</h3><button class="modal-close" onclick="closeAdminLogin()">✕</button></div><div class="modal-body"><div class="field"><label>Mot de passe</label><input type="password" id="adminPwdInput" placeholder="Mot de passe admin..." onkeydown="if(event.key==='Enter')checkAdminPwd()"></div><div id="adminPwdError" style="color:var(--red);font-size:12px;margin-bottom:12px;display:none">❌ Mot de passe incorrect</div><div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn btn-default" onclick="closeAdminLogin()">Annuler</button><button class="btn btn-accent" onclick="checkAdminPwd()">🔓 Valider</button></div></div></div></div>
+
+<script>
+// ═══════════════════════════════════════════
+// FIREBASE — Collection "inscriptions" dédiée
+// Ne touche à RIEN d'autre sur la base
+// ═══════════════════════════════════════════
+firebase.initializeApp({
+  apiKey:"AIzaSyCoBk9Is6dasO-1edTV6atWWA1VaBGnPiM",authDomain:"enduro-da8ba.firebaseapp.com",
+  projectId:"enduro-da8ba",storageBucket:"enduro-da8ba.firebasestorage.app",
+  messagingSenderId:"330025530878",appId:"1:330025530878:web:60422bb7ee468df6dcfcaf"
+});
+const db=firebase.firestore();
+const COL="inscriptions",DOC_CFG="config",DOC_TEAMS="teams";
+let syncStatus="loading";
+
+// ═══════════════════════════════════════════
+// DEFAULTS
+// ═══════════════════════════════════════════
+const DEF_MEALS=[
+  {id:"jeudi_soir",label:"Jeudi Soir",icon:"🌙",items:[{id:"saucisse_pdt",label:"Saucisse de pomme de terre + salade",price:10},{id:"dessert_js",label:"Dessert",price:2}]},
+  {id:"vendredi_midi",label:"Vendredi Midi",icon:"☀️",items:[{id:"alsacienne",label:"Assiette alsacienne",price:10},{id:"dessert_vm",label:"Dessert",price:2}]},
+  {id:"vendredi_soir",label:"Vendredi Soir",icon:"🌙",items:[{id:"hamburger",label:"Hamburger maison + Frites",price:12},{id:"dessert_vs",label:"Dessert",price:2}]},
+  {id:"samedi_midi",label:"Samedi Midi",icon:"☀️",items:[{id:"sanglier",label:"Sanglier à la broche + crudités + flageolets",price:15},{id:"dessert_sm",label:"Dessert",price:2}]},
+  {id:"samedi_soir",label:"Samedi Soir",icon:"🌙",items:[{id:"tf_normal",label:"Tarte flambée",price:8},{id:"tf_gratinee",label:"Tarte flambée gratinée",price:8.5},{id:"dessert_ss",label:"Dessert",price:2}]},
+  {id:"dimanche_midi",label:"Dimanche Midi",icon:"☀️",items:[{id:"knacks",label:"Knacks + 1 boisson offerte",price:3.5}]},
+];
+const DEF_CFG={title:"ENDURO CARPE 72H",subtitle:"AAPPMA GUNDERSHOFFEN",dates:"30 AVR. / 3 MAI 2026",inscriptionPrice:160,meals:JSON.parse(JSON.stringify(DEF_MEALS)),adminPassword:"admin"};
+const DEF_TEAMS=[
+  {id:1,members:[{nom:"HUMBERT",prenom:"Jérôme",tel:""},{nom:"KLOTZ",prenom:"Florian",tel:""}],inscription:"en attente",paye:false,repasPayeSurPlace:false,meals:{},pickedUp:{}},
+  {id:2,members:[{nom:"KLOTZ",prenom:"Marc",tel:""},{nom:"GOMMENGINGER",prenom:"Éric",tel:""}],inscription:"en attente",paye:false,repasPayeSurPlace:false,meals:{},pickedUp:{}},
+  {id:3,members:[{nom:"BIENFAIT",prenom:"Christophe",tel:""},{nom:"BERTRAND",prenom:"Régis",tel:""}],inscription:"en attente",paye:false,repasPayeSurPlace:false,meals:{},pickedUp:{}},
+  {id:4,members:[{nom:"",prenom:"Éric",tel:""},{nom:"",prenom:"Mathieu",tel:""}],inscription:"en attente",paye:false,repasPayeSurPlace:false,meals:{},pickedUp:{}},
+  {id:5,members:[{nom:"SINASSAMY",prenom:"Fred",tel:""},{nom:"BOCHARD",prenom:"Sébastien",tel:""}],inscription:"en attente",paye:false,repasPayeSurPlace:false,meals:{},pickedUp:{}},
+  {id:6,members:[{nom:"",prenom:"Jeff",tel:""},{nom:"",prenom:"Enzo",tel:""}],inscription:"en attente",paye:false,repasPayeSurPlace:false,meals:{},pickedUp:{}},
+  {id:7,members:[{nom:"WEINBERG",prenom:"Valentin",tel:""},{nom:"",prenom:"Laurie",tel:""}],inscription:"en attente",paye:false,repasPayeSurPlace:false,meals:{},pickedUp:{}},
+  {id:8,members:[{nom:"TRAUTMANN",prenom:"Alain",tel:""},{nom:"BA",prenom:"Mike",tel:""}],inscription:"en attente",paye:false,repasPayeSurPlace:false,meals:{},pickedUp:{}},
+  {id:9,members:[{nom:"KLEINMANN",prenom:"",tel:""},{nom:"LANG",prenom:"",tel:""}],inscription:"en attente",paye:false,repasPayeSurPlace:false,meals:{},pickedUp:{}},
+  {id:10,members:[{nom:"DAENTZER",prenom:"Florian",tel:""},{nom:"STRAUB",prenom:"Stéphane",tel:""}],inscription:"en attente",paye:false,repasPayeSurPlace:false,meals:{},pickedUp:{}},
+];
+
+let config=JSON.parse(JSON.stringify(DEF_CFG)), teams=[], currentPage="dashboard", mobileMenuOpen=false, isAdmin=false;
+
+// ═══════════════════════════════════════════
+// FIREBASE I/O
+// ═══════════════════════════════════════════
+async function fbLoad(){
+  try{
+    const cDoc=await db.collection(COL).doc(DOC_CFG).get();
+    if(cDoc.exists){const d=cDoc.data();config={...DEF_CFG,...d};if(d.meals)config.meals=d.meals;}
+    else await db.collection(COL).doc(DOC_CFG).set(config);
+
+    const tDoc=await db.collection(COL).doc(DOC_TEAMS).get();
+    if(tDoc.exists&&tDoc.data().list&&tDoc.data().list.length>0) teams=tDoc.data().list;
+    else{teams=JSON.parse(JSON.stringify(DEF_TEAMS));await fbSaveTeams();}
+    syncStatus="ok";
+  }catch(e){
+    console.error("Firebase load:",e); syncStatus="err";
+    try{const r=localStorage.getItem("enduro2026_bk");if(r)teams=JSON.parse(r);else teams=JSON.parse(JSON.stringify(DEF_TEAMS));}catch(e2){teams=JSON.parse(JSON.stringify(DEF_TEAMS));}
+  }
+}
+async function fbSaveTeams(){
+  try{await db.collection(COL).doc(DOC_TEAMS).set({list:teams,updated:new Date().toISOString()});syncStatus="ok";localStorage.setItem("enduro2026_bk",JSON.stringify(teams));}
+  catch(e){console.error(e);syncStatus="err";localStorage.setItem("enduro2026_bk",JSON.stringify(teams));}
+  renderSync();
+}
+async function fbSaveCfg(){
+  try{await db.collection(COL).doc(DOC_CFG).set(config);syncStatus="ok";}catch(e){console.error(e);syncStatus="err";}
+  renderSync();
+}
+let saveT=null;
+function dSave(){if(saveT)clearTimeout(saveT);syncStatus="loading";renderSync();saveT=setTimeout(()=>fbSaveTeams(),600);}
+
+// ═══════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════
+const fmt=n=>n.toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
+const esc=s=>String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+function getIM(){const m={};config.meals.forEach(ml=>ml.items.forEach(i=>m[i.id]=i));return m;}
+function getAllIds(){return config.meals.flatMap(m=>m.items.map(i=>i.id));}
+function calcMT(t){const m=getIM();return getAllIds().reduce((s,id)=>s+(t.meals[id]||0)*(m[id]?.price||0),0);}
+function tDisp(t){return t.members.map(m=>`${esc(m.nom)} ${esc(m.prenom)}`.trim()||"—").join(" &amp; ");}
+function renderSync(){document.querySelectorAll('.sync-indicator').forEach(el=>{const l={ok:"✅ Synchronisé",err:"❌ Hors ligne",loading:"🔄 Sync..."};el.innerHTML=`<span class="sync-dot ${syncStatus}"></span> ${l[syncStatus]||""}`});}
+
+// ═══════════════════════════════════════════
+// NAV
+// ═══════════════════════════════════════════
+const PGS=[{id:"dashboard",label:"Tableau de bord",icon:"📊"},{id:"teams",label:"Équipes",icon:"👥"},{id:"meals",label:"Repas",icon:"🍽️"},{id:"payments",label:"Paiements",icon:"💰"}];
+function rNav(){
+  document.getElementById("navDesktop").innerHTML=PGS.map(p=>`<button class="nav-btn ${p.id===currentPage?'active':''}" onclick="goP('${p.id}')">${p.icon} ${p.label}</button>`).join("");
+  document.getElementById("bottomNav").innerHTML=PGS.map(p=>`<button class="bottom-btn ${p.id===currentPage?'active':''}" onclick="goP('${p.id}')"><span class="bi">${p.icon}</span>${p.label}</button>`).join("");
+}
+function goP(id){currentPage=id;mobileMenuOpen=false;document.getElementById("mobileDropdown").style.display="none";rNav();rPage();}
+function toggleMobileMenu(){
+  mobileMenuOpen=!mobileMenuOpen;const dd=document.getElementById("mobileDropdown");
+  if(mobileMenuOpen){dd.style.display="block";dd.innerHTML=PGS.map(p=>`<button style="display:flex;align-items:center;gap:10px;width:100%;padding:12px 16px;border-radius:8px;border:none;background:${p.id===currentPage?'var(--accent-light)':'transparent'};color:${p.id===currentPage?'var(--accent-dark)':'var(--text)'};font-size:14px;font-weight:600;cursor:pointer;font-family:inherit" onclick="goP('${p.id}')">${p.icon} ${p.label}</button>`).join("");}
+  else dd.style.display="none";
+}
+function updH(){document.getElementById("headerTitle").textContent=config.title;document.getElementById("headerSub").textContent=config.subtitle+" — "+config.dates;}
+
+// Modals
+function openModal(t,h,lg){document.getElementById("modalTitle").textContent=t;document.getElementById("modalBody").innerHTML=h;document.getElementById("modalBox").className=lg?"modal modal-lg":"modal modal-sm";document.getElementById("modalOverlay").classList.add("open");}
+function closeModal(){document.getElementById("modalOverlay").classList.remove("open");}
+function openConfirm(t,h){document.getElementById("confirmTitle").textContent=t;document.getElementById("confirmBody").innerHTML=h;document.getElementById("confirmOverlay").classList.add("open");}
+function closeConfirm(){document.getElementById("confirmOverlay").classList.remove("open");}
+
+// ═══════════════════════════════════════════
+// ADMIN
+// ═══════════════════════════════════════════
+function openAdminLogin(){
+  if(isAdmin){currentPage="admin";rNav();rPage();return;}
+  document.getElementById("adminPwdInput").value="";document.getElementById("adminPwdError").style.display="none";
+  document.getElementById("adminLoginOverlay").classList.add("open");setTimeout(()=>document.getElementById("adminPwdInput").focus(),100);
+}
+function closeAdminLogin(){document.getElementById("adminLoginOverlay").classList.remove("open");}
+function checkAdminPwd(){
+  if(document.getElementById("adminPwdInput").value===config.adminPassword){isAdmin=true;closeAdminLogin();currentPage="admin";rNav();rPage();}
+  else{document.getElementById("adminPwdError").style.display="block";document.getElementById("adminPwdInput").select();}
+}
+
+function rAdmin(){
+  const mealsH=config.meals.map((ml,mi)=>{
+    const iH=ml.items.map((it,ii)=>`<div class="admin-meal-row">
+      <input style="flex:2;min-width:150px;padding:7px 10px;border-radius:6px;border:1px solid var(--border);font-family:inherit;font-size:13px" value="${esc(it.label)}" id="ai_l_${mi}_${ii}">
+      <div style="display:flex;align-items:center;gap:4px"><input type="number" step="0.5" style="width:70px;padding:7px 8px;border-radius:6px;border:1px solid var(--border);font-family:inherit;font-size:13px;text-align:right" value="${it.price}" id="ai_p_${mi}_${ii}"><span style="color:var(--text-d);font-size:12px">€</span></div>
+      <button class="btn btn-danger btn-sm" onclick="aRI(${mi},${ii})">🗑️</button>
+    </div>`).join("");
+    return `<div class="admin-section"><h4>${ml.icon} ${esc(ml.label)} <button class="btn btn-ghost btn-sm" onclick="aRM(${mi})" style="margin-left:auto">Supprimer</button></h4>
+      <div class="grid-2" style="margin-bottom:10px"><div class="field"><label>Nom</label><input value="${esc(ml.label)}" id="am_l_${mi}"></div><div class="field"><label>Icône</label><input value="${esc(ml.icon)}" id="am_i_${mi}" style="width:60px"></div></div>
+      ${iH}<button class="btn btn-default btn-sm" onclick="aAI(${mi})" style="margin-top:8px">＋ Ajouter un plat</button></div>`;
+  }).join("");
+
+  return `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px">
+    <div><h2 style="font-size:22px;font-weight:800">⚙️ Administration</h2><p style="margin-top:3px;font-size:13px;color:var(--text-d)">Configuration événement, repas et tarifs</p></div>
+    <span class="sync-indicator" id="syncIndicator"></span></div>
+    <div class="admin-section"><h4>📋 Informations générales</h4><div class="grid-2">
+      <div class="field"><label>Titre</label><input id="a_title" value="${esc(config.title)}"></div>
+      <div class="field"><label>Sous-titre</label><input id="a_sub" value="${esc(config.subtitle)}"></div>
+      <div class="field"><label>Dates affichées</label><input id="a_dates" value="${esc(config.dates)}"></div>
+      <div class="field"><label>Prix inscription (€)</label><input type="number" id="a_prix" value="${config.inscriptionPrice}" step="10"></div>
+    </div></div>
+    <div class="admin-section"><h4>🔐 Sécurité</h4><div class="field" style="max-width:300px"><label>Mot de passe admin</label><input id="a_pwd" value="${esc(config.adminPassword)}"></div></div>
+    <h3 style="font-size:16px;font-weight:700;margin:20px 0 14px">🍽️ Services de repas</h3>
+    ${mealsH}
+    <button class="btn btn-default" onclick="aAM()" style="margin-top:10px">＋ Ajouter un service</button>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:30px;padding-top:20px;border-top:1px solid var(--border)">
+      <button class="btn btn-default" onclick="goP('dashboard')">Retour</button>
+      <button class="btn btn-accent" onclick="saveAdm()">💾 Enregistrer</button></div>`;
+}
+function aAI(mi){config.meals[mi].items.push({id:"it_"+Date.now(),label:"Nouveau plat",price:0});rPage();}
+function aRI(mi,ii){config.meals[mi].items.splice(ii,1);rPage();}
+function aAM(){config.meals.push({id:"ml_"+Date.now(),label:"Nouveau service",icon:"🍽️",items:[]});rPage();}
+function aRM(mi){openConfirm("Supprimer ?",`<p style="margin-bottom:16px">Supprimer "${esc(config.meals[mi].label)}" ?</p><div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn btn-default" onclick="closeConfirm()">Non</button><button class="btn btn-danger" onclick="config.meals.splice(${mi},1);closeConfirm();rPage()">Oui</button></div>`);}
+function saveAdm(){
+  config.title=document.getElementById("a_title").value.trim()||config.title;
+  config.subtitle=document.getElementById("a_sub").value.trim()||config.subtitle;
+  config.dates=document.getElementById("a_dates").value.trim()||config.dates;
+  config.inscriptionPrice=parseFloat(document.getElementById("a_prix").value)||160;
+  config.adminPassword=document.getElementById("a_pwd").value.trim()||"admin";
+  config.meals.forEach((ml,mi)=>{
+    ml.label=document.getElementById(`am_l_${mi}`)?.value.trim()||ml.label;
+    ml.icon=document.getElementById(`am_i_${mi}`)?.value.trim()||ml.icon;
+    ml.items.forEach((it,ii)=>{it.label=document.getElementById(`ai_l_${mi}_${ii}`)?.value.trim()||it.label;it.price=parseFloat(document.getElementById(`ai_p_${mi}_${ii}`)?.value)||0;});
+  });
+  fbSaveCfg().then(()=>{updH();goP("dashboard");});
+}
+
+// ═══════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════
+function rDash(){
+  const tot=teams.length,paid=teams.filter(t=>t.paye).length,unp=tot-paid,mem=teams.reduce((s,t)=>s+t.members.length,0);
+  let mRev=0;const rows=[];
+  config.meals.forEach(ml=>{ml.items.forEach((it,ii)=>{
+    const q=teams.reduce((s,t)=>s+(t.meals[it.id]||0),0),r=q*it.price;mRev+=r;
+    rows.push(`<tr>${ii===0?`<td rowspan="${ml.items.length}" style="font-weight:600;vertical-align:middle;border-right:1px solid var(--border);white-space:nowrap">${ml.icon} ${esc(ml.label)}</td>`:''}<td>${esc(it.label)}</td><td style="text-align:center;color:var(--text-m)">${fmt(it.price)}</td><td style="text-align:center;color:${q>0?'var(--accent-dark)':'var(--text-d)'};font-weight:700">${q}</td><td style="text-align:right;font-weight:600">${fmt(r)}</td></tr>`);
+  });});
+  const iRev=paid*config.inscriptionPrice;
+  return `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:10px">
+    <div><h2 style="font-size:22px;font-weight:800">Tableau de bord</h2><p style="margin-top:4px;font-size:13px;color:var(--text-d)">${esc(config.dates)}</p></div>
+    <span class="sync-indicator" id="syncIndicator"></span></div>
+    <div class="grid-stats" style="margin-bottom:24px">
+      ${sC("🎣","Équipes",tot,mem+" participants","var(--blue)")}${sC("✅","Payées",paid,"sur "+tot,"var(--green)")}${sC("⏳","En attente",unp,"",unp>0?"var(--red)":"var(--green)")}
+      ${sC("🍽️","Repas",fmt(mRev),"","var(--accent)")}${sC("💰","Inscriptions",fmt(iRev),"","var(--purple)")}${sC("📊","Total",fmt(mRev+iRev),"","var(--accent-dark)")}
+    </div>
+    <div class="card"><div style="padding:14px 18px;border-bottom:1px solid var(--border)"><h3 style="font-size:15px;font-weight:700">📋 Récapitulatif commandes</h3></div>
+    <div class="table-wrap"><table><thead><tr><th>Service</th><th>Plat</th><th style="text-align:center">Prix</th><th style="text-align:center">Qté</th><th style="text-align:right">Total</th></tr></thead>
+    <tbody>${rows.join("")}<tr style="background:var(--accent-light)"><td colspan="4" style="font-weight:800;color:var(--accent-dark);font-size:14px">TOTAL</td><td style="text-align:right;font-weight:800;color:var(--accent-dark);font-size:14px">${fmt(mRev)}</td></tr></tbody></table></div></div>`;
+}
+function sC(i,l,v,s,c){return `<div class="stat-card"><div class="bar" style="background:linear-gradient(90deg,${c},transparent)"></div><div class="label">${i} ${l}</div><div class="value" style="color:${c}">${v}</div>${s?`<div class="sub2">${s}</div>`:''}</div>`;}
+
+// ═══════════════════════════════════════════
+// TEAMS
+// ═══════════════════════════════════════════
+let tSrch="";
+function rTeams(){
+  const q=tSrch.toLowerCase();
+  const fl=q?teams.filter(t=>t.members.some(m=>(m.nom+" "+m.prenom+" "+m.tel).toLowerCase().includes(q))):teams;
+  const rows=fl.map(t=>{const mt=calcMT(t);return `<div class="team-row"><div style="display:flex;align-items:center;gap:14px;min-width:0"><div class="team-id">${t.id}</div><div><div style="font-size:14px;font-weight:700">${tDisp(t)}</div><div style="font-size:12px;color:var(--text-d);margin-top:2px">Équipe ${t.id} • ${fmt(mt)}</div></div></div>
+    <div class="team-actions">${t.repasPayeSurPlace?'<span class="badge badge-yellow">Sur place</span>':''}${t.paye?'<span class="badge badge-green">Payé</span>':'<span class="badge badge-red">Non payé</span>'}<span class="badge badge-blue">${esc(t.inscription)}</span><button class="btn btn-ghost btn-sm" onclick="eT(${t.id})">✏️</button><button class="btn btn-danger btn-sm" onclick="cDT(${t.id})">🗑️</button></div></div>`;}).join("");
+  return `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px">
+    <div><h2 style="font-size:22px;font-weight:800">Équipes</h2><p style="margin-top:3px;font-size:13px;color:var(--text-d)">${teams.length} équipe${teams.length>1?'s':''}</p></div>
+    <div style="display:flex;gap:8px;align-items:center"><span class="sync-indicator" id="syncIndicator"></span><button class="btn btn-accent" onclick="aT()">＋ Nouvelle équipe</button></div></div>
+    <div class="search-wrap"><span class="ico">🔍</span><input placeholder="Rechercher..." value="${esc(tSrch)}" oninput="tSrch=this.value;rPage()"></div>
+    <div class="card">${rows||'<div style="padding:40px;text-align:center;color:var(--text-d)">Aucune équipe</div>'}</div>`;
+}
+function aT(){const mx=teams.reduce((m,t)=>Math.max(m,t.id),0);oTF({id:mx+1,members:[{nom:"",prenom:"",tel:""},{nom:"",prenom:"",tel:""}],inscription:"en attente",paye:false,repasPayeSurPlace:false,meals:{},pickedUp:{}},true);}
+function eT(id){const t=teams.find(x=>x.id===id);if(t)oTF(JSON.parse(JSON.stringify(t)),false);}
+function oTF(tm,isN){
+  const mF=tm.members.map((m,i)=>`<div style="background:var(--bg-alt);border-radius:10px;padding:16px;border:1px solid var(--border)"><div style="font-size:11px;font-weight:700;color:var(--accent-dark);text-transform:uppercase;margin-bottom:12px">Pêcheur ${i+1}</div><div class="field"><label>Nom</label><input id="tf_n_${i}" value="${esc(m.nom)}" oninput="this.value=this.value.toUpperCase()"></div><div class="field"><label>Prénom</label><input id="tf_p_${i}" value="${esc(m.prenom)}"></div><div class="field"><label>Tél</label><input id="tf_t_${i}" value="${esc(m.tel)}"></div></div>`).join("");
+  const mlF=config.meals.map(ml=>`<div class="meal-block"><div class="meal-title">${ml.icon} ${esc(ml.label)}</div>${ml.items.map(it=>`<div class="meal-item"><span style="color:var(--text);font-size:13px;flex:1;min-width:150px">${esc(it.label)} <span style="color:var(--text-d);font-size:12px">(${fmt(it.price)})</span></span><div class="num-input"><button onclick="nC('tf_m_${it.id}',-1)">−</button><input type="number" id="tf_m_${it.id}" value="${tm.meals[it.id]||0}" min="0"><button onclick="nC('tf_m_${it.id}',1)">+</button></div></div>`).join("")}</div>`).join("");
+  openModal(isN?"Nouvelle équipe":`Équipe ${tm.id}`,`<div class="grid-2" style="margin-bottom:16px">${mF}</div>
+    <div class="status-bar"><div style="margin-right:16px"><label style="font-size:10.5px;font-weight:700;color:var(--text-m);text-transform:uppercase;display:block;margin-bottom:5px">Inscription</label><select id="tf_ins" style="padding:8px 12px;border-radius:8px;border:1px solid var(--border);font-family:inherit;font-size:13px"><option value="en attente" ${tm.inscription==="en attente"?"selected":""}>En attente</option><option value="envoyé" ${tm.inscription==="envoyé"?"selected":""}>Envoyé</option><option value="validé" ${tm.inscription==="validé"?"selected":""}>Validé</option></select></div>
+    <label class="chk" onclick="tFC('tf_pay','checked')"><div class="chk-box ${tm.paye?'checked':''}" id="tf_pay" data-val="${tm.paye?1:0}"><span class="tick">✓</span></div> Payée (${config.inscriptionPrice} €)</label>
+    <label class="chk" onclick="tFC('tf_sp','checked-y')"><div class="chk-box ${tm.repasPayeSurPlace?'checked-y':''}" id="tf_sp" data-val="${tm.repasPayeSurPlace?1:0}"><span class="tick">✓</span></div> Repas sur place</label></div>
+    <h4 style="margin:0 0 12px;font-size:14px;font-weight:700">🍽️ Commande repas</h4>${mlF}
+    <div style="display:flex;gap:10px;justify-content:flex-end;border-top:1px solid var(--border);padding-top:16px;margin-top:16px"><button class="btn btn-default" onclick="closeModal()">Annuler</button><button class="btn btn-accent" onclick="sTF(${tm.id},${isN})">💾 Enregistrer</button></div>`,true);
+}
+function tFC(id,cls){const el=document.getElementById(id);const v=el.dataset.val==="1"?0:1;el.dataset.val=v;el.className=v?`chk-box ${cls}`:"chk-box";}
+function nC(id,d){const el=document.getElementById(id);el.value=Math.max(0,(parseInt(el.value)||0)+d);}
+function sTF(tid,isN){
+  const mb=[0,1].map(i=>({nom:document.getElementById(`tf_n_${i}`).value.trim(),prenom:document.getElementById(`tf_p_${i}`).value.trim(),tel:document.getElementById(`tf_t_${i}`).value.trim()}));
+  const ins=document.getElementById("tf_ins").value,pay=document.getElementById("tf_pay").dataset.val==="1",sp=document.getElementById("tf_sp").dataset.val==="1";
+  const ml={};getAllIds().forEach(id=>{const el=document.getElementById(`tf_m_${id}`);if(el){const v=parseInt(el.value)||0;if(v>0)ml[id]=v;}});
+  if(isN)teams.push({id:tid,members:mb,inscription:ins,paye:pay,repasPayeSurPlace:sp,meals:ml,pickedUp:{}});
+  else{const t=teams.find(x=>x.id===tid);if(t){t.members=mb;t.inscription=ins;t.paye=pay;t.repasPayeSurPlace=sp;t.meals=ml;}}
+  dSave();closeModal();rPage();
+}
+function cDT(id){openConfirm("Supprimer ?",`<p style="margin-bottom:16px">Supprimer l'équipe ${id} ?</p><div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn btn-default" onclick="closeConfirm()">Non</button><button class="btn btn-danger" onclick="dT(${id})">Oui</button></div>`);}
+function dT(id){teams=teams.filter(t=>t.id!==id);dSave();closeConfirm();rPage();}
+
+// ═══════════════════════════════════════════
+// MEALS
+// ═══════════════════════════════════════════
+let selMeal="";
+function rMeals(){
+  if(!selMeal||!config.meals.find(m=>m.id===selMeal))selMeal=config.meals[0]?.id||"";
+  const ml=config.meals.find(m=>m.id===selMeal);if(!ml)return'<div style="padding:40px;text-align:center;color:var(--text-d)">Aucun service</div>';
+  const tWO=teams.filter(t=>ml.items.some(it=>(t.meals[it.id]||0)>0));
+  const tabs=config.meals.map(m=>`<button class="tab ${m.id===selMeal?'active':''}" onclick="selMeal='${m.id}';rPage()">${m.icon} ${esc(m.label)}</button>`).join("");
+  const bdg=ml.items.map(it=>{const q=teams.reduce((s,t)=>s+(t.meals[it.id]||0),0);return`<div style="background:var(--card);border-radius:10px;padding:10px 14px;border:1px solid var(--border);font-size:12px;box-shadow:var(--shadow)"><span style="color:var(--text-m)">${esc(it.label)}: </span><span style="color:var(--accent-dark);font-weight:700">${q}</span></div>`;}).join("");
+  const hC=ml.items.map(it=>{const l=it.label.length>22?it.label.slice(0,20)+"…":it.label;return`<th style="text-align:center">${esc(l)}</th>`;}).join("");
+  const rows=tWO.map(t=>{
+    const ap=ml.items.every(it=>{const q=t.meals[it.id]||0;return q===0||t.pickedUp[`${selMeal}_${it.id}`];});
+    const cells=ml.items.map(it=>{const q=t.meals[it.id]||0,k=`${selMeal}_${it.id}`;if(q===0)return'<td style="text-align:center;color:var(--text-d)">—</td>';const ch=!!t.pickedUp[k];return`<td style="text-align:center"><div style="display:flex;align-items:center;justify-content:center;gap:8px"><span style="color:var(--accent-dark);font-weight:700;font-size:14px">${q}</span><label class="chk" onclick="tPU(${t.id},'${k}')"><div class="chk-box ${ch?'checked':''}" style="${ch?'border-color:var(--green);background:var(--green)':''}"><span class="tick">✓</span></div></label></div></td>`;}).join("");
+    return`<tr class="pickup-row ${ap?'done':''}"><td style="font-weight:700;color:var(--accent-dark)">#${t.id}</td><td style="font-size:12.5px">${tDisp(t)}</td>${cells}<td style="text-align:center">${ap?'<span style="color:var(--green);font-weight:700;font-size:16px">✓</span>':'—'}</td></tr>`;
+  }).join("");
+  return`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px"><div><h2 style="font-size:22px;font-weight:800">Distribution repas</h2><p style="margin-top:3px;font-size:13px;color:var(--text-d)">Cochez quand récupéré</p></div><span class="sync-indicator" id="syncIndicator"></span></div>
+    <div class="tabs">${tabs}</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px">${bdg}</div>
+    <div class="card"><div class="table-wrap"><table><thead><tr><th>Éq.</th><th>Membres</th>${hC}<th style="text-align:center">OK</th></tr></thead>
+    <tbody>${rows||`<tr><td colspan="${ml.items.length+3}" style="padding:30px;text-align:center;color:var(--text-d)">Aucune commande</td></tr>`}</tbody></table></div></div>`;
+}
+function tPU(tid,k){const t=teams.find(x=>x.id===tid);if(t){t.pickedUp[k]=!t.pickedUp[k];dSave();rPage();}}
+
+// ═══════════════════════════════════════════
+// PAYMENTS
+// ═══════════════════════════════════════════
+let pF="all";
+function rPay(){
+  const fl=pF==="paid"?teams.filter(t=>t.paye):pF==="unpaid"?teams.filter(t=>!t.paye):teams;
+  const flt=[["all","Toutes"],["paid","Payées"],["unpaid","Non payées"]].map(([v,l])=>`<button class="tab ${pF===v?'active':''}" onclick="pF='${v}';rPage()">${l}</button>`).join("");
+  const rows=fl.map(t=>{const mt=calcMT(t);return`<tr><td style="text-align:center;font-weight:700;color:var(--accent-dark)">#${t.id}</td><td style="font-size:12.5px">${tDisp(t)}${t.repasPayeSurPlace?'<div style="margin-top:3px"><span class="badge badge-yellow">Sur place</span></div>':''}</td><td style="text-align:center">${fmt(config.inscriptionPrice)}</td><td style="text-align:center">${fmt(mt)}</td><td style="text-align:center;color:var(--accent-dark);font-weight:700">${fmt(config.inscriptionPrice+mt)}</td><td style="text-align:center">${t.paye?'<span class="badge badge-green">Payé</span>':'<span class="badge badge-red">Non payé</span>'}</td><td style="text-align:center"><button class="btn ${t.paye?'btn-danger':'btn-green'} btn-sm" onclick="tPd(${t.id})">${t.paye?'Annuler':'Payé'}</button></td></tr>`;}).join("");
+  return`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px"><div><h2 style="font-size:22px;font-weight:800">💰 Paiements</h2></div><span class="sync-indicator" id="syncIndicator"></span></div>
+    <div class="tabs">${flt}</div>
+    <div class="card"><div class="table-wrap"><table><thead><tr><th style="text-align:center">Éq.</th><th>Membres</th><th style="text-align:center">Inscription</th><th style="text-align:center">Repas</th><th style="text-align:center">Total</th><th style="text-align:center">Statut</th><th style="text-align:center">Action</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+function tPd(id){const t=teams.find(x=>x.id===id);if(t){t.paye=!t.paye;dSave();rPage();}}
+
+// ═══════════════════════════════════════════
+// RENDER + INIT
+// ═══════════════════════════════════════════
+function rPage(){
+  const m=document.getElementById("mainContent");
+  switch(currentPage){
+    case"dashboard":m.innerHTML=rDash();break;case"teams":m.innerHTML=rTeams();break;
+    case"meals":m.innerHTML=rMeals();break;case"payments":m.innerHTML=rPay();break;
+    case"admin":m.innerHTML=rAdmin();break;
+  }renderSync();
+}
+async function init(){rNav();await fbLoad();updH();rPage();}
+init();
+</script>
+</body>
+</html>
